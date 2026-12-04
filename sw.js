@@ -1,6 +1,6 @@
 // 석재 발주서 서비스워커 — 항상 최신 파일 우선(네트워크), 끊겼을 때만 캐시로 열기
 // GitHub API(공유 저장)는 다른 도메인이라 건드리지 않음
-const CACHE = 'st-order-v271';
+const CACHE = 'st-order-v272';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
