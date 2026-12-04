@@ -1,7 +1,7 @@
 # 석재 발주서 — 개발 개요 (S03 이어받기용)
 
 - 원본: claude.ai 아티팩트 「석재 발주서」 (slug `0d68fbd7-15ec-474c-a976-e2cce48684da`, 서버 버전 `1796386409-4c9a`, 공개 링크 상태)
-- 앱 내 버전: **v268** (S03: GitHub 공유 저장 + 모바일) — 기준선 v267
+- 앱 내 버전: **v269** (S03: GitHub 공유 자동 저장 + 모바일) — 기준선 v267
 - 이 저장소의 `index.html` = 사용자 업로드 `order_form_v267.html` (아티팩트 소스와 <title> 외 동일, 5,701줄, 약 304KB)
 - 단일 HTML 파일 앱(빌드 없음). 외부 라이브러리: SheetJS(xlsx 0.18.5), mammoth 1.6.0, Google Fonts
 
@@ -72,15 +72,19 @@ row     = { stone 석종, finish 상부마감, loc 부위, thick T, w 폭, l 길
 - 이미지/PDF/Excel/Word 업로드 → 엑셀·워드는 로컬 파싱(헤더 자동 매핑), 이미지·PDF는 Claude API(`claude-haiku-4-5`, stream) 호출
 - 통석 견적서 "500H×600×1500" 패턴, 운송비 등 비석재 항목은 메모로, 특수가공 문구 파싱(`parseSpText`)
 
-### 공유 저장 (v268, S03)
+### 공유 자동 저장 (v268~v269, S03)
 - 데이터: 비공개 저장소 `st_qt_data`의 `orders/<id>.json` (GitHub Contents API, 브라우저에서 직접 호출)
 - 문서 형식: `{schema:1, app, id, title, client, recv, createdBy, createdAt, updatedBy, updatedAt, summary, state}` — `state`는 `snapshotState()` 그대로
-- 저장 1회 = 커밋 1개(author = 입력한 이름) → 수정 기록·과거 버전 열기/복원 = `GET /commits?path=` + `contents?ref=<커밋>`
-- 충돌: 저장 시 sha 불일치(409) → 최신 작성자·시각 보여주고 덮어쓸지 확인
+- **자동 저장**: 입력 멈춤 4초(`AUTO_IDLE`) 뒤, 1인 최소 20초 간격(`AUTO_MIN_GAP`). 창 숨김·닫기 시 즉시. 미연결 새 문서는 현장명 입력 시 생성
+- 저장 1회 = 커밋 1개(author = 설정한 이름) → 기록·과거 버전 열기/복원 = `GET /commits?path=` + `contents?ref=<커밋>`. 기록 화면은 같은 사람 15분 내 저장을 묶음
+- **원격 반영**: 열린 문서는 20초(`POLL_MS`)마다 + 창 복귀 시 sha 확인. 수정 중이 아니면 최신본 적용(`applyStateKeepFocus`로 입력 칸·커서 유지)
+- **자동 합치기**: 저장 시 sha 불일치(409) → `mergeStates(기준점, 내 화면, 서버 최신)` 3-way. 헤더·구역 속성·행 필드 단위, 행/구역은 id로 대응(추가·삭제 반영, 수정이 삭제보다 우선). 같은 칸 양쪽 수정 시 내 값 우선 → 상대 값은 커밋 기록에 남음. 최대 3회 재시도
+- 기준점(`cloudBase`) = 마지막으로 서버와 맞춘 상태, localStorage `baehwa_cloud_base`에 보관(새로고침 후에도 합치기 가능)
+- 행·구역 id: `nextRid()/nextSid()` 시각+난수 → 동시 행 추가 충돌 방지 (예전 저장분의 작은 id는 그대로 유지)
 - '수정 중' 판단: 내용 지문(FNV 해시) 비교 — 탭 전환 등 화면 갱신은 수정으로 안 봄
-- 창 복귀 시(30초 간격) 원격 변경 확인 → 수정 중 아니면 자동 갱신
+- 과거 버전 보기 중에는 자동 저장 꺼짐, 배너의 '이 버전으로 복원'으로만 저장
 - 설정(이름·저장소·토큰): localStorage `baehwa_cloud_cfg`, 열린 문서: `baehwa_cloud_doc`
-- 코드: 파일 하단 `공유 저장 (v268)` 블록 — `cloudSave`, `cloudOpen`, `cloudRefreshList`, `cloudLoadHistory`, `cloudConflict`, `cloudCheckRemote`
+- 코드: 파일 하단 `공유 저장 (v269)` 블록 — `cloudSave`, `cloudMergeAndSave`, `mergeStates`, `cloudCheckRemote`, `scheduleAuto`, `cloudOpen`, `cloudLoadHistory`
 - 삭제 기능은 일부러 없음(기록 보존). 필요하면 GitHub에서 직접
 
 ### 모바일 (v268)
