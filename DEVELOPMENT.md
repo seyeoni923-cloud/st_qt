@@ -1,7 +1,7 @@
 # 석재 발주서 — 개발 개요 (S03 이어받기용)
 
 - 원본: claude.ai 아티팩트 「석재 발주서」 (slug `0d68fbd7-15ec-474c-a976-e2cce48684da`, 서버 버전 `1796386409-4c9a`, 공개 링크 상태)
-- 앱 내 버전: **v267** (2026-12-04 기준 최신)
+- 앱 내 버전: **v268** (S03: GitHub 공유 저장 + 모바일) — 기준선 v267
 - 이 저장소의 `index.html` = 사용자 업로드 `order_form_v267.html` (아티팩트 소스와 <title> 외 동일, 5,701줄, 약 304KB)
 - 단일 HTML 파일 앱(빌드 없음). 외부 라이브러리: SheetJS(xlsx 0.18.5), mammoth 1.6.0, Google Fonts
 
@@ -72,7 +72,21 @@ row     = { stone 석종, finish 상부마감, loc 부위, thick T, w 폭, l 길
 - 이미지/PDF/Excel/Word 업로드 → 엑셀·워드는 로컬 파싱(헤더 자동 매핑), 이미지·PDF는 Claude API(`claude-haiku-4-5`, stream) 호출
 - 통석 견적서 "500H×600×1500" 패턴, 운송비 등 비석재 항목은 메모로, 특수가공 문구 파싱(`parseSpText`)
 
-### 저장
+### 공유 저장 (v268, S03)
+- 데이터: 비공개 저장소 `st_qt_data`의 `orders/<id>.json` (GitHub Contents API, 브라우저에서 직접 호출)
+- 문서 형식: `{schema:1, app, id, title, client, recv, createdBy, createdAt, updatedBy, updatedAt, summary, state}` — `state`는 `snapshotState()` 그대로
+- 저장 1회 = 커밋 1개(author = 입력한 이름) → 수정 기록·과거 버전 열기/복원 = `GET /commits?path=` + `contents?ref=<커밋>`
+- 충돌: 저장 시 sha 불일치(409) → 최신 작성자·시각 보여주고 덮어쓸지 확인
+- '수정 중' 판단: 내용 지문(FNV 해시) 비교 — 탭 전환 등 화면 갱신은 수정으로 안 봄
+- 창 복귀 시(30초 간격) 원격 변경 확인 → 수정 중 아니면 자동 갱신
+- 설정(이름·저장소·토큰): localStorage `baehwa_cloud_cfg`, 열린 문서: `baehwa_cloud_doc`
+- 코드: 파일 하단 `공유 저장 (v268)` 블록 — `cloudSave`, `cloudOpen`, `cloudRefreshList`, `cloudLoadHistory`, `cloudConflict`, `cloudCheckRemote`
+- 삭제 기능은 일부러 없음(기록 보존). 필요하면 GitHub에서 직접
+
+### 모바일 (v268)
+- 입력 화면용 `@media (max-width:600px)` 추가 — 기존 v122 규칙은 미리보기 iframe 문서 CSS 안에만 있어 입력 화면에 적용되지 않았음
+
+### 브라우저 임시저장
 - localStorage 자동저장(0.8초 debounce, 키 `baehwa_order_form_state`), 기동 시 복원, 🗑 전체 초기화
 - localStorage 차단 환경(아티팩트 iframe 등) 감지 시 "자동저장 불가" 표시
 
